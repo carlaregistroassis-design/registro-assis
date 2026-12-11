@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Assis – Atendimento</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --navy:#0f2850; --blue-700:#1d4f8c; --blue-600:#2f5fd8; --blue-50:#e7eefc;
+    --ink:#182335; --ink-soft:#5a6578; --line:#e3e9f3; --bg:#eef3fc; --card:#ffffff;
+    --green:#15803d; --green-bg:#e8f6ec; --amber:#8a5a00; --amber-bg:#fcf0d9;
+    --red:#b91c1c; --red-bg:#fde8e8; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;font-size:14px;}
+  a{color:var(--blue-600);}
+  .hidden{display:none !important;}
+
+  #topbar{background:var(--navy);color:#fff;padding:18px 24px 14px;border-bottom:3px solid var(--blue-600);}
+  #topbar .brandrow{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  #topbar .logo{width:42px;height:42px;border-radius:50%;flex-shrink:0;
+    background:radial-gradient(circle at 32% 30%, #6fb3e0, #1d4f8c 60%, #0f2850 100%);
+    border:2px solid rgba(255,255,255,.4);}
+  #topbar .brand{font-size:11.5px;letter-spacing:.06em;opacity:.75;text-transform:uppercase;font-weight:600;}
+  #topbar h1{font-size:18px;margin:2px 0 0;font-weight:700;}
+  #topbar .brandwrap{display:flex;flex-direction:column;}
+  #navpills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+  #navpills button{display:flex;align-items:center;gap:8px;background:none;border:none;color:#cfe0f5;text-align:left;padding:9px 16px;font-size:14px;font-weight:600;border-radius:8px;}
+  #navpills button .ic{font-size:14px;}
+  #navpills button:hover{background:rgba(255,255,255,.08);}
+  #navpills button.active{background:var(--blue-600);color:#fff;}
+  #topbar .row2{display:flex;align-items:center;gap:14px;}
+  .sync-pill{font-size:13px;color:#cfe0f5;display:flex;align-items:center;gap:7px;}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:#5fd88a;}
+  .sync-dot.bad{background:#e08b8b;}
+  .sync-dot.wait{background:#e0c37b;}
+  #topbar .user-chip{font-size:13px;opacity:.9;}
+  #topbar button.linkbtn{background:#fff;border:none;color:var(--navy);padding:9px 18px;border-radius:8px;font-size:13.5px;font-weight:700;}
+  #topbar button.linkbtn:hover{background:#eef3fc;}
+
+  #view{padding:26px 28px 60px;max-width:1180px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,40,80,.05);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;}
+  .card h2{margin:0 0 4px;font-size:16px;}
+  .card h3{margin:0 0 10px;font-size:14px;color:var(--ink);}
+  .muted{color:var(--ink-soft);font-size:13px;}
+  .row{display:flex;gap:16px;flex-wrap:wrap;}
+  .col{flex:1;min-width:220px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media (max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:10px 0 4px;}
+  label.inline{display:inline-flex;align-items:center;gap:6px;font-weight:500;}
+  input[type=text],input[type=password],input[type=number],input[type=date],input[type=month],input[type=file],select,textarea{
+    width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:66px;}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13.5px;font-weight:600;}
+  .btn:hover{background:#f3f6fb;}
+  .btn-primary{background:var(--blue-600);border-color:var(--blue-600);color:#fff;}
+  .btn-primary:hover{background:var(--blue-700);}
+  .btn-danger{background:#fff;border-color:#eab8b8;color:var(--red);}
+  .btn-danger:hover{background:var(--red-bg);}
+  .btn-ghost{background:none;border:1px solid transparent;color:var(--blue-700);}
+  .btn-ghost:hover{text-decoration:underline;}
+  .btn-sm{padding:5px 10px;font-size:12.5px;}
+  .btn[disabled]{opacity:.5;cursor:not-allowed;}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);}
+  th{color:var(--ink-soft);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;}
+  tr:last-child td{border-bottom:none;}
+  .empty-state{padding:22px 10px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
+
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;}
+  .badge.green{background:var(--green-bg);color:var(--green);}
+  .badge.amber{background:var(--amber-bg);color:var(--amber);}
+  .badge.red{background:var(--red-bg);color:var(--red);}
+  .badge.blue{background:var(--blue-50);color:var(--blue-700);}
+  .badge.gray{background:#eef0f3;color:#5b6472;}
+
+  .stat{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,40,80,.05);border-radius:var(--radius);padding:18px 20px;}
+  .stat .num{font-size:30px;font-weight:700;color:var(--ink);}
+  .stat .lbl{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+  .stat .sub{font-size:12.5px;color:var(--ink-soft);margin-top:8px;}
+
+  .alertcard{background:var(--amber-bg);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;}
+  .alertcard h3{color:var(--amber);margin:0 0 12px;font-size:15px;}
+
+  .dropzone{border:1.5px dashed #b9c6de;border-radius:10px;padding:26px 20px;text-align:center;margin:12px 0;}
+  .dropzone h4{margin:0 0 8px;font-size:14px;}
+  .dropzone input[type=file]{width:auto;display:inline-block;}
+
+  .bars{display:flex;flex-direction:column;gap:10px;}
+  .bar-row{display:flex;align-items:center;gap:10px;}
+  .bar-row .name{width:90px;font-size:13px;flex-shrink:0;}
+  .bar-track{flex:1;background:#eef1f6;border-radius:6px;height:16px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--blue-600);border-radius:6px;}
+  .bar-row .val{width:34px;text-align:right;font-size:13px;color:var(--ink-soft);}
+
+  .avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--blue-50);color:var(--blue-700);font-weight:700;font-size:12px;margin-right:8px;}
+
+  #authscreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--navy);padding:20px;}
+  .authbox{background:#fff;border-radius:12px;padding:34px 36px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+  .authbox h1{font-size:18px;margin:0 0 2px;}
+  .authbox .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+  .authtabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line);}
+  .authtabs button{flex:1;padding:8px;background:none;border:none;border-bottom:2px solid transparent;color:var(--ink-soft);font-size:13px;font-weight:600;}
+  .authtabs button.active{color:var(--blue-700);border-bottom-color:var(--blue-600);}
+  .err-box{background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:7px;font-size:13px;margin-top:10px;}
+  .ok-box{background:var(--green-bg);color:var(--green);padding:8px 12px;border-radius:7px;font-size:13px;margin-top:10px;}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(10,20,35,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .modal-box{background:#fff;border-radius:12px;padding:22px 24px;max-width:420px;width:100%;}
+  .modal-box h3{margin-top:0;}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .filters select,.filters input{width:auto;min-width:160px;}
+
+  #loadingOverlay{position:fixed;inset:0;background:var(--navy);color:#cfe0f5;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:10px;z-index:100;}
+  .spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .note-card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;}
+  .note-card .meta{font-size:12px;color:var(--ink-soft);margin-bottom:4px;}
+  .note-card .assunto{font-weight:600;margin-bottom:2px;}
+  footer.panelfooter{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;padding-bottom:10px;}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay"><div class="spinner"></div><div id="loadingMsg">Conectando ao painel compartilhado…</div></div>
+
+<div id="authscreen" class="hidden">
+  <div class="authbox">
+    <h1>Registro Assis – Atendimento</h1>
+    <div class="sub">Registro de Imóveis · Assis/SP</div>
+    <div id="authArea"></div>
+  </div>
+</div>
+
+<div id="appRoot" class="hidden">
+  <div id="topbar">
+    <div class="brandrow">
+      <div class="logo"></div>
+      <div class="brandwrap">
+        <span class="brand">Registro de Imóveis · Assis/SP</span>
+        <h1>Registro Assis – Atendimento</h1>
+      </div>
+    </div>
+    <div id="navpills">
+      <button data-action="goto" data-tab="painel"><span class="ic">▥</span> Painel geral</button>
+      <button data-action="goto" data-tab="importar"><span class="ic">☰</span> Importar relatório</button>
+      <button data-action="goto" data-tab="feedbacks"><span class="ic">☑</span> Feedbacks</button>
+      <button data-action="goto" data-tab="anotacoes"><span class="ic">☰</span> Anotações</button>
+      <button data-action="goto" data-tab="config"><span class="ic">⚙</span> Configurações</button>
+    </div>
+    <div class="row2">
+      <button class="linkbtn" data-action="logout">Sair</button>
+      <span class="sync-pill" id="syncPill"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Sincronizado</span></span>
+    </div>
+  </div>
+  <div id="view"></div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ============================================================
+   REGISTRO ASSIS – ATENDIMENTO
+   Painel interno de acompanhamento de atendimentos, feedbacks
+   e anotações da equipe do balcão do Registro de Imóveis.
+   Dados compartilhados (via capability "db"), criptografados
+   de ponta a ponta com uma chave derivada da senha de cada
+   pessoa cadastrada em "Acesso da gestão".
+   ============================================================ */
+
+const TEAM = ["Aryane","Letícia","Flávia","Lara","Carla"];
+
+/* ---------------- util ---------------- */
+function escapeHtml(s){
+  if (s===null || s===undefined) return "";
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+"-"+Math.random().toString(16).slice(2))); }
+function pad2(n){ return String(n).padStart(2,"0"); }
+function isoDate(d){ return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate()); }
+function todayISO(){ const n=new Date(); return n.getFullYear()+"-"+pad2(n.getMonth()+1)+"-"+pad2(n.getDate()); }
+function brDate(iso){ if(!iso) return ""; const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; }
+function monthLabel(ym){
+  if(!ym) return "";
+  const [y,m]=ym.split("-").map(Number);
+  const meses=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  return `${meses[m-1]} de ${y}`;
+}
+function currentYM(){ const n=new Date(); return n.getFullYear()+"-"+pad2(n.getMonth()+1); }
+function fmtMin(totalMin){
+  if (totalMin===null || totalMin===undefined || isNaN(totalMin)) return "—";
+  const h=Math.floor(totalMin/60), m=Math.round(totalMin%60);
+  return h>0 ? `${h}h${pad2(m)}min` : `${m} min`;
+}
+function parseDuracao(raw){
+  if (raw===null||raw===undefined) return null;
+  if (typeof raw==="number"){
+    if (raw>0 && raw<1) return raw*1440; // fração de dia (Excel formatou como hora)
+    return raw; // já em minutos
+  }
+  const s=String(raw).trim();
+  if (!s) return null;
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)){
+    const parts=s.split(":").map(Number);
+    if(parts.length===3) return parts[0]*60+parts[1]+parts[2]/60;
+    return parts[0]*60+parts[1];
+  }
+  const n=Number(s.replace(",","."));
+  return isNaN(n) ? null : n;
+}
+function parseDataFlexivel(raw){
+  if(!raw) return null;
+  const s=String(raw).trim();
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){
+    let [,d,mo,y]=m; if(y.length===2) y="20"+y;
+    return `${y}-${pad2(mo)}-${pad2(d)}`;
+  }
+  // Excel serial date
+  if (/^\d+(\.\d+)?$/.test(s) && Number(s) > 20000){
+    const epoch = new Date(Date.UTC(1899,11,30));
+    const dt = new Date(epoch.getTime() + Number(s)*86400000);
+    return isoDate(dt);
+  }
+  return null;
+}
+
+/* ---------------- feriados / dias úteis ---------------- */
+function easterDate(year){
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,
+        f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+        i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const month=Math.floor((h+l-7*m+114)/31), day=((h+l-7*m+114)%31)+1;
+  return new Date(Date.UTC(year, month-1, day));
+}
+function addDaysUTC(date,n){ const d=new Date(date); d.setUTCDate(d.getUTCDate()+n); return d; }
+
+function feriadosFixosDoAno(year){
+  return [
+    [`${year}-01-01`,"Confraternização Universal","nacional"],
+    [`${year}-04-21`,"Tiradentes","nacional"],
+    [`${year}-05-01`,"Dia do Trabalho","nacional"],
+    [`${year}-07-09`,"Revolução Constitucionalista de 1932","estadual (SP)"],
+    [`${year}-07-01`,"Aniversário do município de Assis","municipal (Assis)"],
+    [`${year}-09-07`,"Independência do Brasil","nacional"],
+    [`${year}-10-04`,"São Francisco de Assis (padroeiro)","municipal (Assis)"],
+    [`${year}-10-12`,"Nossa Senhora Aparecida","nacional"],
+    [`${year}-11-02`,"Finados","nacional"],
+    [`${year}-11-15`,"Proclamação da República","nacional"],
+    [`${year}-11-20`,"Dia Nacional de Zumbi e da Consciência Negra","nacional"],
+    [`${year}-12-25`,"Natal","nacional"],
+  ];
+}
+function feriadosDoAno(year){
+  const lista=feriadosFixosDoAno(year);
+  const pascoa=easterDate(year);
+  const corpus=addDaysUTC(pascoa,60);
+  lista.push([isoDate(corpus),"Corpus Christi","municipal (Assis)"]);
+  return lista;
+}
+// cache de feriados automáticos (não cadastrados manualmente) por ano
+function feriadosAutomaticosMap(anos){
+  const map={};
+  anos.forEach(y=>{ feriadosDoAno(y).forEach(([data,nome,tipo])=>{ map[data]={nome,tipo,automatico:true}; }); });
+  return map;
+}
+function construirMapaFeriados(diasCustom){
+  const anos=new Set();
+  const atual=new Date().getFullYear();
+  for(let y=atual-1;y<=atual+1;y++) anos.add(y);
+  (diasCustom||[]).forEach(d=>{ if(d.data) anos.add(Number(d.data.slice(0,4))); });
+  const map=feriadosAutomaticosMap([...anos]);
+  (diasCustom||[]).forEach(d=>{ if(d.data) map[d.data]={nome:d.motivo||"Dia sem expediente", tipo:"cadastrado", automatico:false}; });
+  return map;
+}
+function isDiaUtil(iso, feriadosMap){
+  const d=new Date(iso+"T00:00:00Z");
+  const dow=d.getUTCDay();
+  if (dow===0 || dow===6) return false;
+  if (feriadosMap[iso]) return false;
+  return true;
+}
+function somarDiasUteis(iso, n, feriadosMap){
+  let d=new Date(iso+"T00:00:00Z");
+  let count=0;
+  while(count<n){
+    d=addDaysUTC(d,1);
+    if(isDiaUtil(isoDate(d),feriadosMap)) count++;
+  }
+  return isoDate(d);
+}
+function diasUteisEntre(iso1,iso2,feriadosMap){
+  if(!iso1||!iso2) return 0;
+  let d=new Date(iso1+"T00:00:00Z");
+  const fim=new Date(iso2+"T00:00:00Z");
+  let count=0;
+  const dir = fim>d ? 1 : -1;
+  while(isoDate(d)!==isoDate(fim)){
+    d=addDaysUTC(d,dir);
+    if(isDiaUtil(isoDate(d),feriadosMap)) count+=dir;
+  }
+  return count;
+}
+
+/* ---------------- criptografia (WebCrypto) ---------------- */
+const Crypto = {
+  b64(buf){ const bytes = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf; let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s); },
+  unb64(str){ const bin=atob(str); const arr=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); return arr; },
+  async randomSaltB64(){ return this.b64(crypto.getRandomValues(new Uint8Array(16))); },
+  async deriveKEK(password, saltB64){
+    const salt=this.unb64(saltB64);
+    const baseKey=await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"}, baseKey, {name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]);
+  },
+  async generateDEK(){ return crypto.subtle.generateKey({name:"AES-GCM",length:256}, true, ["encrypt","decrypt"]); },
+  async importDEKraw(rawBytes){ return crypto.subtle.importKey("raw", rawBytes, {name:"AES-GCM"}, true, ["encrypt","decrypt"]); },
+  async wrapDEK(dek, kek){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const raw=await crypto.subtle.exportKey("raw", dek);
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv}, kek, raw);
+    return { iv:this.b64(iv), ct:this.b64(ct) };
+  },
+  async unwrapDEK(wrapped, kek){
+    const iv=this.unb64(wrapped.iv);
+    const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv}, kek, this.unb64(wrapped.ct));
+    return this.importDEKraw(new Uint8Array(raw));
+  },
+  async encryptJSON(obj, dek){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=new TextEncoder().encode(JSON.stringify(obj));
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv}, dek, data);
+    return { iv:this.b64(iv), ct:this.b64(ct) };
+  },
+  async decryptJSON(payload, dek){
+    const iv=this.unb64(payload.iv);
+    const data=await crypto.subtle.decrypt({name:"AES-GCM",iv}, dek, this.unb64(payload.ct));
+    return JSON.parse(new TextDecoder().decode(data));
+  },
+  slugUser(username){ return username.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9_.-]+/g,"_").slice(0,60) || "user"; }
+};
+
+/* ---------------- camada de banco (Firebase Firestore) ---------------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyDJ9zOLjBdUswtEC8PK8x8VCuyV4xtqrfs",
+  authDomain: "app-atendimento-7c803.firebaseapp.com",
+  projectId: "app-atendimento-7c803",
+  storageBucket: "app-atendimento-7c803.firebasestorage.app",
+  messagingSenderId: "117109480136",
+  appId: "1:117109480136:web:f262a0462835d1d17ee3fd"
+};
+let firestoreDb=null;
+let dekGlobal=null; // CryptoKey em memória enquanto logado
+const State = {
+  username:null,
+  tab:"painel",
+  records:[], summaries:[], feedbacks:[], notes:[], holidaysCustom:[], users:[],
+  mesSelecionado: currentYM(),
+  importPreview: null,
+  unsub: [],
+};
+
+async function dbCollectionArray(path){
+  if(!firestoreDb) return [];
+  const snap = await firestoreDb.collection(path).get();
+  return snap.docs.map(d=>({ id:d.id, ...d.data() }));
+}
+async function dbSetDoc(path, data){ return firestoreDb.doc(path).set(data); }
+async function dbDeleteDoc(path){ return firestoreDb.doc(path).delete(); }
+async function dbGetDoc(path){
+  const snap = await firestoreDb.doc(path).get();
+  return snap.exists ? { id: snap.id, ...snap.data() } : null;
+}
+
+async function carregarUsuarios(){ State.users = await dbCollectionArray("users"); }
+
+async function carregarDadosCriptografados(){
+  const [recDocs, sumDocs, fbDocs, noteDocs, holDocs] = await Promise.all([
+    dbCollectionArray("records"),
+    dbCollectionArray("summaries"),
+    dbCollectionArray("feedbacks"),
+    dbCollectionArray("notes"),
+    dbCollectionArray("holidays"),
+  ]);
+  async function dec(list){
+    const out=[];
+    for(const d of list){
+      try{ out.push({ id:d.id, ...(await Crypto.decryptJSON(d, dekGlobal)) }); }
+      catch(e){ /* registro ilegível com esta chave - ignora */ }
+    }
+    return out;
+  }
+  State.records = await dec(recDocs);
+  State.summaries = await dec(sumDocs);
+  State.feedbacks = await dec(fbDocs);
+  State.notes = await dec(noteDocs);
+  State.holidaysCustom = await dec(holDocs);
+}
+
+async function salvarRegistroCriptografado(collection, id, obj){
+  const payload = await Crypto.encryptJSON(obj, dekGlobal);
+  await dbSetDoc(`${collection}/${id}`, payload);
+}
+
+/* ---------------- autenticação / acesso da gestão ---------------- */
+function setSyncStatus(kind, label){
+  const dot=document.getElementById("syncDot"), lbl=document.getElementById("syncLabel");
+  if(!dot) return;
+  dot.className="sync-dot"+(kind==="bad"?" bad":kind==="wait"?" wait":"");
+  lbl.textContent=label;
+}
+
+async function temAlgumUsuario(){
+  const list = await dbCollectionArray("users");
+  return list.length>0;
+}
+
+async function criarPrimeiroUsuario(username, password){
+  const dek = await Crypto.generateDEK();
+  const salt = await Crypto.randomSaltB64();
+  const kek = await Crypto.deriveKEK(password, salt);
+  const wrapped = await Crypto.wrapDEK(dek, kek);
+  const slug = Crypto.slugUser(username);
+  await dbSetDoc(`users/${slug}`, { label:username.trim(), salt, wrapped, criadoEm:new Date().toISOString() });
+  dekGlobal = dek;
+  State.username = username.trim();
+}
+
+async function login(username, password){
+  const slug = Crypto.slugUser(username);
+  const doc = await dbGetDoc(`users/${slug}`);
+  if(!doc) throw new Error("Usuário não encontrado.");
+  const kek = await Crypto.deriveKEK(password, doc.salt);
+  let dek;
+  try{ dek = await Crypto.unwrapDEK(doc.wrapped, kek); }
+  catch(e){ throw new Error("Senha incorreta."); }
+  dekGlobal = dek;
+  State.username = doc.label || username.trim();
+  sessionStorage.setItem("ra_username", username.trim());
+}
+
+async function adicionarOuRedefinirPessoa(username, password){
+  if(!dekGlobal) throw new Error("Faça login primeiro.");
+  if(password.length<10) throw new Error("A senha precisa ter pelo menos 10 caracteres.");
+  const salt = await Crypto.randomSaltB64();
+  const kek = await Crypto.deriveKEK(password, salt);
+  const wrapped = await Crypto.wrapDEK(dekGlobal, kek);
+  const slug = Crypto.slugUser(username);
+  await dbSetDoc(`users/${slug}`, { label:username.trim(), salt, wrapped, criadoEm:new Date().toISOString() });
+  await carregarUsuarios();
+}
+
+async function alterarMinhaSenha(senhaAtual, novaSenha){
+  const slug = Crypto.slugUser(State.username);
+  const doc = await dbGetDoc(`users/${slug}`);
+  if(!doc) throw new Error("Cadastro não encontrado.");
+  const kekAtual = await Crypto.deriveKEK(senhaAtual, doc.salt);
+  try{ await Crypto.unwrapDEK(doc.wrapped, kekAtual); }
+  catch(e){ throw new Error("Senha atual incorreta."); }
+  if(novaSenha.length<10) throw new Error("A nova senha precisa ter pelo menos 10 caracteres.");
+  const salt = await Crypto.randomSaltB64();
+  const kek = await Crypto.deriveKEK(novaSenha, salt);
+  const wrapped = await Crypto.wrapDEK(dekGlobal, kek);
+  await dbSetDoc(`users/${slug}`, { ...doc, salt, wrapped });
+}
+
+function logout(){
+  dekGlobal=null; State.username=null;
+  sessionStorage.removeItem("ra_username");
+  document.getElementById("appRoot").classList.add("hidden");
+  document.getElementById("authscreen").classList.remove("hidden");
+  renderAuth();
+}
+
+/* ---------------- render: tela de autenticação ---------------- */
+let authMode="login"; // login | setup
+async function renderAuth(){
+  const area=document.getElementById("authArea");
+  const nenhum = !(await temAlgumUsuario().catch(()=>false));
+  if(nenhum){
+    area.innerHTML = `
+      <div class="ok-box">Nenhum acesso cadastrado ainda neste painel. Crie o primeiro usuário (administrador).</div>
+      <form data-form="setup">
+        <label>Usuário</label>
+        <input type="text" name="username" required placeholder="ex.: Carla Domingues">
+        <label>Senha inicial (mínimo 10 caracteres)</label>
+        <input type="password" name="password" minlength="10" required>
+        <label>Confirmar senha</label>
+        <input type="password" name="password2" minlength="10" required>
+        <div class="actions"><button class="btn btn-primary" type="submit">Criar acesso e entrar</button></div>
+      </form>
+      <div id="authMsg"></div>`;
+  } else {
+    area.innerHTML = `
+      <form data-form="login">
+        <label>Usuário</label>
+        <input type="text" name="username" required autofocus>
+        <label>Senha</label>
+        <input type="password" name="password" required>
+        <div class="actions"><button class="btn btn-primary" type="submit">Entrar</button></div>
+      </form>
+      <div id="authMsg"></div>`;
+  }
+}
+
+/* ---------------- boot ---------------- */
+async function boot(){
+  const overlay=document.getElementById("loadingOverlay");
+  try{
+    firebase.initializeApp(firebaseConfig);
+    firestoreDb = firebase.firestore();
+    await firebase.auth().signInAnonymously();
+  }catch(e){
+    overlay.innerHTML = `<div style="max-width:420px;text-align:center;line-height:1.5;">
+      <div style="font-size:20px;margin-bottom:10px;">Não foi possível conectar ao painel compartilhado.</div>
+      <div style="font-size:13.5px;opacity:.85;">Verifique sua conexão com a internet e recarregue a página. Se o problema continuar, avise quem administra este painel.</div>
+      <div style="margin-top:16px;"><button class="btn" style="background:#fff;" onclick="location.reload()">Recarregar página</button></div>
+    </div>`;
+    return;
+  }
+  overlay.classList.add("hidden");
+  document.getElementById("authscreen").classList.remove("hidden");
+  await renderAuth();
+}
+
+/* ---------------- navegação ---------------- */
+async function entrarNoApp(){
+  document.getElementById("authscreen").classList.add("hidden");
+  document.getElementById("appRoot").classList.remove("hidden");
+  setSyncStatus("wait","Sincronizando…");
+  await carregarUsuarios();
+  await carregarDadosCriptografados();
+  setSyncStatus("ok","Sincronizado");
+  goto("painel");
+}
+
+function goto(tab){
+  State.tab=tab;
+  document.querySelectorAll("#navpills button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  const view=document.getElementById("view");
+  const renderers={ painel:renderPainel, importar:renderImportar, feedbacks:renderFeedbacks, anotacoes:renderAnotacoes, config:renderConfig };
+  view.innerHTML = renderers[tab] ? renderers[tab]() : "";
+  view.innerHTML += `<footer class="panelfooter">Painel de uso interno · ${TEAM.join(" · ")}</footer>`;
+  attachTabHandlers(tab);
+}
+
+async function refrescarEmanter(tab){
+  setSyncStatus("wait","Sincronizando…");
+  await carregarDadosCriptografados();
+  setSyncStatus("ok","Sincronizado");
+  goto(tab);
+}
+
+/* ============================================================
+   PAINEL GERAL / DESEMPENHO MENSAL
+   ============================================================ */
+function mesesDisponiveis(){
+  const set=new Set([currentYM()]);
+  State.records.forEach(r=>{ if(r.data) set.add(r.data.slice(0,7)); });
+  State.summaries.forEach(r=>{ if(r.mes) set.add(r.mes); });
+  State.feedbacks.forEach(f=>{ if(f.data) set.add(f.data.slice(0,7)); });
+  return [...set].sort().reverse();
+}
+function registrosDoMes(mes){
+  if(mes==="__todos__") return State.records.slice();
+  return State.records.filter(r=>r.data && r.data.slice(0,7)===mes);
+}
+function resumosDoMes(mes){
+  if(mes==="__todos__") return State.summaries.slice();
+  return State.summaries.filter(s=>s.mes===mes);
+}
+function feedbacksDoMes(mes){
+  if(mes==="__todos__") return State.feedbacks.slice();
+  return State.feedbacks.filter(f=>f.data && f.data.slice(0,7)===mes);
+}
+
+function indicadoresPorAtendente(mes){
+  const regs=registrosDoMes(mes), resumos=resumosDoMes(mes), fbs=feedbacksDoMes(mes);
+  const porPessoa={};
+  TEAM.forEach(p=>porPessoa[p]={ qtd:0, somaMin:0, temDuracaoValida:0, positivos:0, construtivos:0 });
+  regs.forEach(r=>{
+    const p=r.atendente; if(!porPessoa[p]) porPessoa[p]={qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
+    porPessoa[p].qtd++;
+    if(r.duracaoMin!=null){ porPessoa[p].somaMin+=r.duracaoMin; porPessoa[p].temDuracaoValida++; }
+  });
+  resumos.forEach(s=>{
+    const p=s.atendente; if(!porPessoa[p]) porPessoa[p]={qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
+    porPessoa[p].qtd += Number(s.quantidade)||0;
+    if(s.tempoMedioMin!=null){ porPessoa[p].somaMin += (Number(s.tempoMedioMin)||0)*(Number(s.quantidade)||0); porPessoa[p].temDuracaoValida += Number(s.quantidade)||0; }
+  });
+  fbs.forEach(f=>{
+    const p=f.atendente; if(!porPessoa[p]) porPessoa[p]={qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
+    if(f.tipo==="Positivo") porPessoa[p].positivos++; else porPessoa[p].construtivos++;
+  });
+  return porPessoa;
+}
+
+function renderPainel(){
+  const meses=mesesDisponiveis();
+  const mes=State.mesSelecionado && (meses.includes(State.mesSelecionado)||State.mesSelecionado==="__todos__") ? State.mesSelecionado : (meses[0]||currentYM());
+  const porPessoa=indicadoresPorAtendente(mes);
+  const totalSenhas=Object.values(porPessoa).reduce((a,p)=>a+p.qtd,0);
+  const totalComDur=Object.values(porPessoa).reduce((a,p)=>a+p.temDuracaoValida,0);
+  const somaMin=Object.values(porPessoa).reduce((a,p)=>a+p.somaMin,0);
+  const tempoMedio = totalComDur>0 ? somaMin/totalComDur : null;
+  const fbs=feedbacksDoMes(mes);
+  const positivos=fbs.filter(f=>f.tipo==="Positivo").length;
+  const construtivos=fbs.length-positivos;
+  const maxQtd=Math.max(1, ...TEAM.map(p=>(porPessoa[p]||{qtd:0}).qtd));
+
+  const houveImportacao = State.records.length>0 || State.summaries.length>0;
+
+  const acima25 = registrosDoMes(mes).filter(r=>r.duracaoMin!=null && r.duracaoMin>25)
+    .sort((a,b)=>b.duracaoMin-a.duracaoMin);
+
+  return `
+  <div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between;">
+      <h2>Desempenho mensal</h2>
+      <div>
+        <label style="display:inline;margin:0 8px 0 0;">Mês:</label>
+        <select id="selMes" style="width:auto;display:inline-block;">
+          ${meses.map(m=>`<option value="${m}" ${m===mes?"selected":""}>${monthLabel(m)}</option>`).join("")}
+          <option value="__todos__" ${mes==="__todos__"?"selected":""}>Todos os meses</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="stat"><div class="num">${totalSenhas}</div><div class="lbl">Senhas atendidas · equipe</div>
+      <div class="sub">${totalSenhas>0?"Atendimentos registrados no período":"Nenhum registro com duração válida"}</div></div>
+    <div class="stat"><div class="num">${tempoMedio!=null?fmtMin(tempoMedio):"—"}</div><div class="lbl">Tempo médio de atendimento</div></div>
+    <div class="stat"><div class="num">${fbs.length}</div><div class="lbl">Feedbacks do período</div>
+      <div class="sub">${positivos} positivos · ${construtivos} construtivos</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Atendimentos por pessoa</h3>
+      <div class="bars">
+        ${TEAM.map(p=>{ const q=(porPessoa[p]||{qtd:0}).qtd; return `
+        <div class="bar-row"><div class="name">${escapeHtml(p)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(q/maxQtd*100).toFixed(0)}%"></div></div>
+          <div class="val">${q}</div></div>`; }).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Resumo da equipe</h3>
+      <p class="muted" style="font-size:14px;color:var(--ink);">${totalSenhas} atendimentos · ${tempoMedio!=null?fmtMin(tempoMedio):"—"} média · ${fbs.length} feedbacks</p>
+      <p class="muted">Acompanhe a produtividade, a duração dos atendimentos, os alertas acima de 25 minutos e os feedbacks da equipe.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;">
+      <h3 style="margin:0;">Indicadores por atendente</h3>
+      <button class="btn btn-sm" data-action="exportarIndicadoresCSV">Exportar indicadores CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>Atendente</th><th>Senhas atendidas</th><th>Participação</th><th>Tempo médio</th><th>Feedbacks</th></tr></thead>
+      <tbody>
+        ${TEAM.map(p=>{
+          const d=porPessoa[p]||{qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
+          const part= totalSenhas>0 ? Math.round(d.qtd/totalSenhas*100) : 0;
+          const tm = d.temDuracaoValida>0 ? fmtMin(d.somaMin/d.temDuracaoValida) : "—";
+          return `<tr><td><span class="avatar">${escapeHtml(p[0])}</span>${escapeHtml(p)}</td>
+            <td>${d.qtd}</td><td>${part}%</td><td>${tm}</td>
+            <td>${d.positivos+d.construtivos} (${d.positivos} + / ${d.construtivos} constr.)</td></tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    ${!houveImportacao?`<div class="empty-state">Nenhum relatório importado ainda. Comece pela aba Importar relatório.</div>`:""}
+  </div>
+
+  <div class="card">
+    <h3>Atendimentos acima de 25 minutos</h3>
+    ${acima25.length===0 ? `<div class="empty-state">Nenhum atendimento acima de 25 minutos no período.</div>` : `
+      <table><thead><tr><th>Atendente</th><th>Data</th><th>Duração</th></tr></thead>
+      <tbody>${acima25.slice(0,20).map(r=>`<tr><td>${escapeHtml(r.atendente)}</td><td>${brDate(r.data)}</td><td>${fmtMin(r.duracaoMin)}</td></tr>`).join("")}</tbody></table>`}
+    <p class="hint">Um valor alto isolado é um sinal de atenção, não prova de erro (pode ser senha não encerrada).</p>
+  </div>
+  `;
+}
+
+function exportarIndicadoresCSV(){
+  const meses=mesesDisponiveis();
+  const mes=State.mesSelecionado||meses[0]||currentYM();
+  const porPessoa=indicadoresPorAtendente(mes);
+  const totalSenhas=Object.values(porPessoa).reduce((a,p)=>a+p.qtd,0);
+  let csv="atendente;senhas_atendidas;participacao_pct;tempo_medio_min;feedbacks_positivos;feedbacks_construtivos\n";
+  TEAM.forEach(p=>{
+    const d=porPessoa[p]||{qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
+    const part= totalSenhas>0 ? Math.round(d.qtd/totalSenhas*100) : 0;
+    const tm = d.temDuracaoValida>0 ? (d.somaMin/d.temDuracaoValida).toFixed(1) : "";
+    csv += `${p};${d.qtd};${part};${tm};${d.positivos};${d.construtivos}\n`;
+  });
+  baixarArquivo(`indicadores_${mes}.csv`, csv, "text/csv");
+}
+
+/* ============================================================
+   IMPORTAR RELATÓRIO
+   ============================================================ */
+function renderImportar(){
+  const mes = State._importMes || currentYM();
+  const tipo = State._importTipo || "individual";
+  return `
+  <div class="card">
+    <h2>Importação do relatório</h2>
+    <p class="muted">Importe uma planilha de atendimentos individuais (CSV, XLS ou XLSX) ou lance o resumo por atendente já conferido.</p>
+    <p class="muted">Escolha primeiro o mês e o tipo de relatório. Confira os dados antes de gravar: nenhuma duração é criada ou estimada.</p>
+  </div>
+
+  <div class="card">
+    <div class="grid-2">
+      <div>
+        <label>1. Mês de referência *</label>
+        <input type="month" id="importMes" value="${mes}">
+        <p class="hint">Competência selecionada: ${monthLabel(mes)}.</p>
+      </div>
+      <div>
+        <label>2. Tipo de relatório</label>
+        <select id="importTipo">
+          <option value="individual" ${tipo==="individual"?"selected":""}>Atendimentos individuais (atendente, data, duração)</option>
+          <option value="resumo" ${tipo==="resumo"?"selected":""}>Resumo mensal por atendente (já conferido)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="importBody"></div>
+  `;
+}
+
+function renderImportBodyIndividual(){
+  const preview = State.importPreview || [];
+  return `
+  <div class="card">
+    <div class="dropzone">
+      <h4>3. Selecione a planilha</h4>
+      <p class="hint">CSV, XLSX ou XLS. Colunas: atendente, data e duração (hh:mm:ss ou minutos). As datas da planilha definem o mês de cada registro.</p>
+      <input type="file" id="importFile" accept=".csv,.xls,.xlsx">
+    </div>
+    <div class="actions">
+      <button class="btn btn-sm" data-action="carregarExemplo">Carregar dados de exemplo</button>
+      <button class="btn btn-sm" data-action="baixarModeloCSV">Baixar modelo CSV</button>
+    </div>
+    ${preview.length>0 ? `
+      <h3 style="margin-top:16px;">Pré-visualização (${preview.length} linha(s))</h3>
+      <table><thead><tr><th>Atendente</th><th>Data</th><th>Duração</th></tr></thead>
+      <tbody>${preview.slice(0,50).map(r=>`<tr><td>${escapeHtml(r.atendente||"—")}</td><td>${r.data?brDate(r.data):"<span style=color:var(--red)>inválida</span>"}</td><td>${r.duracaoMin!=null?fmtMin(r.duracaoMin):"<span style=color:var(--red)>inválida</span>"}</td></tr>`).join("")}
+      </tbody></table>
+      ${preview.length>50?`<p class="hint">Mostrando 50 de ${preview.length} linhas.</p>`:""}
+      <div class="actions">
+        <button class="btn btn-primary" data-action="gravarImportacaoIndividual">Gravar importação (${preview.filter(r=>r.atendente&&r.data&&r.duracaoMin!=null).length} registro(s) válidos)</button>
+        <button class="btn" data-action="limparPreview">Cancelar</button>
+      </div>
+    ` : ""}
+  </div>
+  <div class="card" style="background:var(--blue-50);border-color:var(--blue-50);">
+    <p class="hint" style="color:var(--ink-soft);">A leitura automática de PDF digitalizado (OCR) não funciona nesta hospedagem, porque o motor e o idioma precisam ser baixados de endereços bloqueados. Por isso o resumo é lançado e conferido manualmente.</p>
+  </div>
+  `;
+}
+
+function renderImportBodyResumo(){
+  return `
+  <div class="card">
+    <label>3. Resumo por atendente</label>
+    <p class="hint">Lance a quantidade de senhas e o tempo médio já conferidos manualmente para cada atendente, nesta competência.</p>
+    <table>
+      <thead><tr><th>Atendente</th><th>Senhas atendidas</th><th>Tempo médio (min)</th></tr></thead>
+      <tbody>${TEAM.map(p=>`<tr><td>${escapeHtml(p)}</td>
+        <td><input type="number" min="0" class="resumoQtd" data-pessoa="${escapeHtml(p)}" style="width:100px"></td>
+        <td><input type="number" min="0" step="0.1" class="resumoTempo" data-pessoa="${escapeHtml(p)}" style="width:100px"></td></tr>`).join("")}</tbody>
+    </table>
+    <div class="actions"><button class="btn btn-primary" data-action="gravarImportacaoResumo">Gravar resumo</button></div>
+  </div>
+  `;
+}
+
+function csvModelo(){
+  return "atendente;data;duracao\nAryane;15/11/2026;00:18:30\nLetícia;15/11/2026;12\n";
+}
+function baixarArquivo(filename, content, mime){
+  let baixouDeVerdade=false;
+  try{
+    const blob=new Blob([content],{type:mime||"text/plain"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },500);
+    baixouDeVerdade = (window.top===window.self); // fora de um iframe, o download acima costuma funcionar
+  }catch(e){}
+  if(!baixouDeVerdade) mostrarModalTexto(filename, content);
+}
+function mostrarModalTexto(filename, content){
+  const root=document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-bg" data-action="fecharModal">
+      <div class="modal-box" style="max-width:600px;" onclick="event.stopPropagation()">
+        <h3>${escapeHtml(filename)}</h3>
+        <p class="hint">O download automático pode não funcionar neste navegador. Clique no texto abaixo, selecione tudo (Ctrl+A ou Cmd+A), copie (Ctrl+C ou Cmd+C) e cole em um arquivo de texto novo no seu computador, salvando com este nome.</p>
+        <textarea readonly style="width:100%;min-height:220px;font-family:monospace;font-size:12px;" onclick="this.focus();this.select();">${escapeHtml(content)}</textarea>
+        <div class="actions"><button class="btn btn-primary" data-action="fecharModal">Fechar</button></div>
+      </div>
+    </div>`;
+}
+function fecharModal(){ document.getElementById("modalRoot").innerHTML=""; }
+
+function parseLinhasImport(rows){
+  // rows: array de arrays [atendente, data, duracao] ou objetos
+  return rows.map(r=>{
+    let atendente, data, duracao;
+    if(Array.isArray(r)){ [atendente,data,duracao]=r; }
+    else { atendente=r.atendente ?? r.Atendente; data=r.data ?? r.Data; duracao=r.duracao ?? r.Duracao ?? r["Duração"]; }
+    return {
+      atendente: atendente ? String(atendente).trim() : null,
+      data: parseDataFlexivel(data),
+      duracaoMin: parseDuracao(duracao),
+    };
+  }).filter(r=>r.atendente || r.data || r.duracaoMin!=null);
+}
+
+function handleArquivoImport(file){
+  const reader=new FileReader();
+  const ext=file.name.split(".").pop().toLowerCase();
+  reader.onload=function(e){
+    let rows=[];
+    if(ext==="csv"){
+      const text=e.target.result;
+      const sep = text.includes(";") ? ";" : ",";
+      const lines=text.split(/\r?\n/).filter(l=>l.trim().length>0);
+      let start=0;
+      if(/atendente/i.test(lines[0])) start=1;
+      for(let i=start;i<lines.length;i++){
+        rows.push(lines[i].split(sep).map(c=>c.trim().replace(/^"|"$/g,"")));
+      }
+    } else {
+      const wb=XLSX.read(e.target.result, {type:"array", cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const json=XLSX.utils.sheet_to_json(ws, {header:1, raw:true});
+      let start=0;
+      if(json[0] && /atendente/i.test(String(json[0][0]))) start=1;
+      rows = json.slice(start).filter(r=>r.length>0 && r.some(c=>c!==undefined && c!==""));
+    }
+    State.importPreview = parseLinhasImport(rows);
+    goto("importar");
+  };
+  if(ext==="csv") reader.readAsText(file, "UTF-8"); else reader.readAsArrayBuffer(file);
+}
+
+async function gravarImportacaoIndividual(){
+  const mes = document.getElementById("importMes").value;
+  const validos = (State.importPreview||[]).filter(r=>r.atendente && r.data && r.duracaoMin!=null);
+  for(const r of validos){
+    await salvarRegistroCriptografado("records", uid(), { atendente:r.atendente, data:r.data, duracaoMin:r.duracaoMin, mesImportacao:mes, importadoEm:new Date().toISOString() });
+  }
+  State.importPreview=null;
+  await refrescarEmanter("painel");
+}
+
+async function gravarImportacaoResumo(){
+  const mes = document.getElementById("importMes").value;
+  const qtds=document.querySelectorAll(".resumoQtd");
+  for(const inp of qtds){
+    const pessoa=inp.dataset.pessoa;
+    const qtd=Number(inp.value)||0;
+    const tempoInp=document.querySelector(`.resumoTempo[data-pessoa="${CSS.escape(pessoa)}"]`);
+    const tempoMedioMin= tempoInp && tempoInp.value!=="" ? Number(tempoInp.value) : null;
+    if(qtd>0 || tempoMedioMin!=null){
+      await salvarRegistroCriptografado("summaries", uid(), { atendente:pessoa, mes, quantidade:qtd, tempoMedioMin, importadoEm:new Date().toISOString() });
+    }
+  }
+  await refrescarEmanter("painel");
+}
+
+/* ============================================================
+   FEEDBACKS
+   ============================================================ */
+function statusFeedback(f, feriadosMap){
+  if(f.concluido){
+    return (f.concluidoEm && f.dataLimite && f.concluidoEm<=f.dataLimite) ? "concluido_prazo" : "concluido";
+  }
+  if(!f.dataLimite) return "aberto";
+  const hoje=todayISO();
+  if(hoje>f.dataLimite) return "vencido";
+  const diasRestantes = diasUteisEntre(hoje, f.dataLimite, feriadosMap);
+  if(diasRestantes<=3) return "proximo";
+  return "aberto";
+}
+
+function renderFeedbacks(){
+  const feriadosMap = construirMapaFeriados(State.holidaysCustom);
+  const filtroAtendente = State._fbFiltroAtendente || "";
+  const filtroTipo = State._fbFiltroTipo || "";
+  const mesAlerta = State._fbMesAlerta || currentYM();
+
+  const regs25 = registrosDoMes(mesAlerta).filter(r=>r.duracaoMin!=null && r.duracaoMin>25);
+  const porAtendenteMax={};
+  regs25.forEach(r=>{ if(!porAtendenteMax[r.atendente] || r.duracaoMin>porAtendenteMax[r.atendente].duracaoMin) porAtendenteMax[r.atendente]=r; });
+  const jaTratados = new Set(State.feedbacks.filter(f=>f.origemAlertaMes===mesAlerta).map(f=>f.atendente));
+  const pendencias25 = Object.values(porAtendenteMax).filter(r=>!jaTratados.has(r.atendente));
+
+  let feedbacksFiltrados = State.feedbacks.filter(f=>(!filtroAtendente||f.atendente===filtroAtendente)&&(!filtroTipo||f.tipo===filtroTipo));
+  feedbacksFiltrados.sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+
+  const statusContagem={aberto:0,vencido:0,proximo:0,concluido_prazo:0};
+  State.feedbacks.forEach(f=>{
+    const st=statusFeedback(f,feriadosMap);
+    if(st==="aberto") statusContagem.aberto++;
+    else if(st==="vencido") statusContagem.vencido++;
+    else if(st==="proximo") statusContagem.proximo++;
+    else if(st==="concluido_prazo") statusContagem.concluido_prazo++;
+  });
+
+  const badgeFor = { aberto:["gray","Em aberto"], vencido:["red","Vencido"], proximo:["amber","Próximo do prazo"], concluido:["blue","Concluído"], concluido_prazo:["green","Concluído no prazo"] };
+
+  const meses=mesesDisponiveis();
+
+  return `
+  <div class="row" style="justify-content:space-between;align-items:center;">
+    <h2 style="margin:0;">Feedbacks das atendentes</h2>
+    <div class="filters" style="margin-bottom:0;">
+      <select id="fbFiltroAtendente"><option value="">Todas as atendentes</option>${TEAM.map(p=>`<option value="${escapeHtml(p)}" ${filtroAtendente===p?"selected":""}>${escapeHtml(p)}</option>`).join("")}</select>
+      <select id="fbFiltroTipo"><option value="">Todos os tipos</option><option value="Positivo" ${filtroTipo==="Positivo"?"selected":""}>Positivo</option><option value="Construtivo" ${filtroTipo==="Construtivo"?"selected":""}>Construtivo</option></select>
+    </div>
+  </div>
+
+  <div class="alertcard">
+    <h3>⚠ Conferência de atendimentos acima de 25 minutos — feedback mensal</h3>
+    <label>Competência</label>
+    <select id="fbMesAlerta" style="max-width:240px;">${meses.map(m=>`<option value="${m}" ${m===mesAlerta?"selected":""}>${monthLabel(m)}</option>`).join("")}</select>
+    <p class="hint">O maior atendimento acima de 25 minutos gera uma pendência de conversa para cada atendente. Use "Preparar feedback", salve o registro e dê a orientação sobre encerramento imediato da senha. O alerta não prova que a senha ficou aberta por esquecimento.</p>
+    ${pendencias25.length===0 ? `<p class="hint">Nenhum maior tempo acima de 25 minutos encontrado para a competência selecionada. Importe os relatórios para realizar a conferência.</p>` :
+      `<table><thead><tr><th>Atendente</th><th>Maior duração</th><th>Data</th><th></th></tr></thead><tbody>
+        ${pendencias25.map(r=>`<tr><td>${escapeHtml(r.atendente)}</td><td>${fmtMin(r.duracaoMin)}</td><td>${brDate(r.data)}</td>
+          <td><button class="btn btn-sm" data-action="prepararFeedbackAlerta" data-atendente="${escapeHtml(r.atendente)}" data-mes="${mesAlerta}" data-dur="${r.duracaoMin}" data-data="${r.data}">Preparar feedback</button></td></tr>`).join("")}
+      </tbody></table>`}
+  </div>
+
+  <div class="grid-4">
+    <div class="stat"><div class="num">${statusContagem.aberto}</div><div class="lbl">Em aberto</div></div>
+    <div class="stat"><div class="num">${statusContagem.vencido}</div><div class="lbl">Vencidos</div></div>
+    <div class="stat"><div class="num">${statusContagem.proximo}</div><div class="lbl">Próximos 3 dias</div></div>
+    <div class="stat"><div class="num">${statusContagem.concluido_prazo}</div><div class="lbl">Concluídos no prazo</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Registrar feedback</h3>
+      <form data-form="feedback">
+        <label>Atendente</label>
+        <select name="atendente" required>${TEAM.map(p=>`<option value="${escapeHtml(p)}" ${State._fbPrefill&&State._fbPrefill.atendente===p?"selected":""}>${escapeHtml(p)}</option>`).join("")}</select>
+        <label>Tipo</label>
+        <select name="tipo"><option value="Positivo">Positivo</option><option value="Construtivo">Construtivo</option></select>
+        <label>Data</label>
+        <input type="date" name="data" value="${todayISO()}">
+        <label>Origem (opcional)</label>
+        <input type="text" name="origem" placeholder="Ex.: cliente, supervisão">
+        <label>Descrição do feedback</label>
+        <textarea name="descricao" placeholder="Descreva o reconhecimento, a observação ou a oportunidade de melhoria...">${State._fbPrefill?escapeHtml(State._fbPrefill.descricao||""):""}</textarea>
+        <label>O que foi combinado / ajuste solicitado</label>
+        <textarea name="combinado" placeholder="Ex.: revisar o procedimento de recepção de documentos e demonstrar a correção..."></textarea>
+        <label>Prazo combinado (em dias úteis)</label>
+        <input type="number" name="prazoDias" min="0" placeholder="Ex.: 5">
+        <p class="hint">Informe o prazo para calcular automaticamente o vencimento (o dia do feedback não conta).</p>
+        <label>Data-limite para ajuste / retorno</label>
+        <input type="date" name="dataLimite">
+        <label>Data prevista da conversa de acompanhamento</label>
+        <input type="date" name="dataConversa">
+        <p class="hint">Pode ser diferente da data-limite; programe em um dia útil.</p>
+        <input type="hidden" name="origemAlertaMes" value="${State._fbPrefill?State._fbPrefill.origemAlertaMes||"":""}">
+        <div class="actions"><button class="btn btn-primary" type="submit">Salvar feedback</button></div>
+        <p class="hint">Contagem em dias úteis: exclui sábados, domingos e feriados cadastrados.</p>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:baseline;">
+        <h3 style="margin:0;">Histórico de feedbacks</h3>
+        <span class="muted">${feedbacksFiltrados.length} registro(s)</span>
+      </div>
+      ${feedbacksFiltrados.length===0 ? `<div class="empty-state">Nenhum feedback registrado<br><span class="hint">Adicione o primeiro feedback no formulário ao lado.</span></div>` :
+      `<table><thead><tr><th>Atendente</th><th>Tipo</th><th>Data</th><th>Prazo</th><th>Status</th><th></th></tr></thead><tbody>
+        ${feedbacksFiltrados.map(f=>{
+          const st=statusFeedback(f,feriadosMap); const [cls,label]=badgeFor[st];
+          return `<tr><td>${escapeHtml(f.atendente)}</td><td>${escapeHtml(f.tipo)}</td><td>${brDate(f.data)}</td><td>${f.dataLimite?brDate(f.dataLimite):"—"}</td>
+          <td><span class="badge ${cls}">${label}</span></td>
+          <td>${!f.concluido?`<button class="btn btn-sm" data-action="concluirFeedback" data-id="${f.id}">Concluir</button>`:""}</td></tr>`;
+        }).join("")}
+       </tbody></table>`}
+    </div>
+  </div>
+  `;
+}
+
+async function salvarFeedbackForm(form){
+  const fd=new FormData(form);
+  const feriadosMap = construirMapaFeriados(State.holidaysCustom);
+  const data=fd.get("data")||todayISO();
+  let dataLimite=fd.get("dataLimite")||null;
+  const prazoDias=fd.get("prazoDias");
+  if(prazoDias && !dataLimite){
+    dataLimite = somarDiasUteis(data, Number(prazoDias), feriadosMap);
+  }
+  const obj={
+    atendente: fd.get("atendente"), tipo: fd.get("tipo"), data,
+    origem: fd.get("origem")||"", descricao: fd.get("descricao")||"",
+    combinado: fd.get("combinado")||"", prazoDias: prazoDias?Number(prazoDias):null,
+    dataLimite, dataConversa: fd.get("dataConversa")||null,
+    origemAlertaMes: fd.get("origemAlertaMes")||null,
+    concluido:false, concluidoEm:null, criadoEm:new Date().toISOString(),
+  };
+  await salvarRegistroCriptografado("feedbacks", uid(), obj);
+  State._fbPrefill=null;
+  await refrescarEmanter("feedbacks");
+}
+
+async function concluirFeedback(id){
+  const f = State.feedbacks.find(x=>x.id===id);
+  if(!f) return;
+  const atualizado = { ...f, concluido:true, concluidoEm: todayISO() };
+  delete atualizado.id;
+  await salvarRegistroCriptografado("feedbacks", id, atualizado);
+  await refrescarEmanter("feedbacks");
+}
+
+/* ============================================================
+   ANOTAÇÕES
+   ============================================================ */
+function renderAnotacoes(){
+  const filtroPessoa = State._notaFiltroPessoa || "";
+  const filtroNatureza = State._notaFiltroNatureza || "";
+  let lista = State.notes.filter(n=>(!filtroPessoa||n.pessoa===filtroPessoa)&&(!filtroNatureza||n.natureza===filtroNatureza));
+  lista.sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  const pendentes = lista.filter(n=>!n.transferida).length;
+
+  return `
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:baseline;">
+      <h2 style="margin:0;">Bloco de notas · observações para feedback futuro</h2>
+      <span class="muted">${lista.length} anotação(ões) · ${pendentes} pendente(s)</span>
+    </div>
+    <p class="muted" style="margin-top:10px;">Registre observações durante o expediente, sem precisar interromper a colaboradora. Estas notas são <b>rascunhos privados de acompanhamento</b>, não feedbacks já comunicados. Quando conversar com a atendente, use <b>Preparar feedback</b> para transferir o texto para a aba Feedbacks e definir prazos, se necessário.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Nova anotação</h3>
+      <form data-form="nota">
+        <label>Colaboradora / equipe</label>
+        <select name="pessoa">${TEAM.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")}</select>
+        <label>Natureza</label>
+        <select name="natureza"><option>Ponto de atenção</option><option>Elogio</option><option>Dúvida/procedimento</option></select>
+        <label>Data da ocorrência</label>
+        <input type="date" name="data" value="${todayISO()}">
+        <label>Assunto (opcional)</label>
+        <input type="text" name="assunto" placeholder="Ex.: encerramento de senha">
+        <label>Minha anotação</label>
+        <textarea name="texto" required placeholder="Escreva aqui o que observou e o que gostaria de conversar depois..."></textarea>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Salvar anotação</button>
+          <button class="btn" type="reset">Limpar / cancelar edição</button>
+        </div>
+      </form>
+      ${lista.length===0?`<p class="hint" style="margin-top:14px;">Use o bloco de notas para registrar observações durante o atendimento.</p>`:""}
+    </div>
+
+    <div class="card">
+      <h3>Anotações registradas</h3>
+      <div class="filters">
+        <select id="notaFiltroPessoa"><option value="">Todas as atendentes</option>${TEAM.map(p=>`<option value="${escapeHtml(p)}" ${filtroPessoa===p?"selected":""}>${escapeHtml(p)}</option>`).join("")}</select>
+        <select id="notaFiltroNatureza"><option value="">Todas</option><option ${filtroNatureza==="Ponto de atenção"?"selected":""}>Ponto de atenção</option><option ${filtroNatureza==="Elogio"?"selected":""}>Elogio</option><option ${filtroNatureza==="Dúvida/procedimento"?"selected":""}>Dúvida/procedimento</option></select>
+      </div>
+      ${lista.length===0 ? `<div class="empty-state">Nenhuma anotação encontrada</div>` :
+        lista.map(n=>`
+        <div class="note-card">
+          <div class="meta">${escapeHtml(n.pessoa)} · ${escapeHtml(n.natureza||"—")} · ${brDate(n.data)} ${n.transferida?'<span class="badge blue">feedback preparado</span>':''}</div>
+          ${n.assunto?`<div class="assunto">${escapeHtml(n.assunto)}</div>`:""}
+          <div>${escapeHtml(n.texto)}</div>
+          <div class="actions">
+            ${!n.transferida?`<button class="btn btn-sm" data-action="prepararFeedbackNota" data-id="${n.id}">Preparar feedback →</button>`:""}
+            <button class="btn btn-sm btn-danger" data-action="excluirNota" data-id="${n.id}">Excluir</button>
+          </div>
+        </div>`).join("")}
+    </div>
+  </div>
+  `;
+}
+
+async function salvarNotaForm(form){
+  const fd=new FormData(form);
+  const obj={ pessoa:fd.get("pessoa"), natureza:fd.get("natureza"), data:fd.get("data")||todayISO(),
+    assunto:fd.get("assunto")||"", texto:fd.get("texto"), transferida:false, criadoEm:new Date().toISOString() };
+  await salvarRegistroCriptografado("notes", uid(), obj);
+  await refrescarEmanter("anotacoes");
+}
+async function excluirNota(id){ await dbDeleteDoc(`notes/${id}`); await refrescarEmanter("anotacoes"); }
+async function marcarNotaTransferida(id){
+  const n=State.notes.find(x=>x.id===id); if(!n) return;
+  const atualizado={...n, transferida:true}; delete atualizado.id;
+  await salvarRegistroCriptografado("notes", id, atualizado);
+}
+
+/* ============================================================
+   CONFIGURAÇÕES
+   ============================================================ */
+function renderConfig(){
+  const custom = (State.holidaysCustom||[]).slice().sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+  return `
+  <div class="card">
+    <h2>Dados e configurações</h2>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Dados armazenados</h3>
+      <p class="muted">${State.records.length} registros individuais, ${State.summaries.length} resumos mensais, ${State.feedbacks.length} feedbacks e ${State.notes.length} anotações armazenados no painel compartilhado.</p>
+      <div class="actions" style="flex-direction:column;align-items:flex-start;">
+        <button class="btn" data-action="exportarBackup">Exportar backup JSON</button>
+        <button class="btn" style="margin-top:4px;" data-action="focarImportBackup">Importar backup JSON</button>
+      </div>
+      <p class="hint" style="margin-top:14px;">Os dados ficam no painel compartilhado, criptografados: todas as pessoas com login veem as mesmas informações. Faça backups regulares; o arquivo JSON não é criptografado, guarde-o em local seguro. Importar um backup mescla os dados aos já existentes.</p>
+      <input type="file" id="importBackupFile" accept="application/json" style="margin-top:6px;">
+    </div>
+    <div class="card">
+      <h3>Limpar dados</h3>
+      <p class="muted">Apague apenas relatórios importados ou todo o histórico. A exclusão vale para toda a gestão: faça um backup antes.</p>
+      <div class="actions">
+        <button class="btn btn-danger" data-action="apagarAtendimentos">Apagar atendimentos</button>
+        <button class="btn btn-danger" data-action="apagarTudo">Apagar tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Acesso da gestão</h3>
+    <p class="muted">Cada pessoa entra com o próprio usuário e senha. Os dados são criptografados com uma chave protegida pelas senhas: sem uma senha válida, o conteúdo não pode ser lido.</p>
+    <div style="margin:14px 0;display:flex;flex-direction:column;gap:8px;">
+      ${State.users.map(u=>`<div><b>${escapeHtml(u.label||u.id)}</b> ${u.label===State.username?'<span class="badge blue">você</span>':""}</div>`).join("")}
+    </div>
+    <h3 style="margin-top:14px;">Adicionar pessoa ou redefinir senha</h3>
+    <form data-form="novoAcesso">
+      <div class="row" style="align-items:flex-end;">
+        <div class="col"><label>Usuário</label><input type="text" name="username" required></div>
+        <div class="col"><label>Senha inicial (mínimo 10 caracteres)</label><input type="password" name="password" minlength="10" required></div>
+        <div style="padding-bottom:1px;"><button class="btn btn-primary" type="submit" style="height:38px;">Salvar acesso</button></div>
+      </div>
+      <p class="hint">Para redefinir a senha de alguém, cadastre o mesmo usuário com uma nova senha.</p>
+    </form>
+
+    <h3 style="margin-top:18px;">Alterar minha senha</h3>
+    <form data-form="minhaSenha">
+      <div class="row" style="align-items:flex-end;">
+        <div class="col"><label>Senha atual</label><input type="password" name="atual" required></div>
+        <div class="col"><label>Nova senha</label><input type="password" name="nova" minlength="10" required></div>
+        <div class="col"><label>Confirmar nova senha</label><input type="password" name="confirmar" minlength="10" required></div>
+      </div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Alterar senha</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Calendário de dias úteis e feriados</h3>
+    <p class="muted">Inclui feriados nacionais do Brasil, feriado estadual de SP (09/07) e feriados municipais de Assis (01/07, 04/10 e Corpus Christi). Pontos facultativos não são excluídos automaticamente: registre-os abaixo apenas se o cartório não tiver expediente. Você também pode acrescentar feriados ou suspensões específicos.</p>
+    <form data-form="novoFeriado">
+      <div class="row">
+        <div class="col"><label>Data</label><input type="date" name="data" required></div>
+        <div class="col"><label>Motivo (ex.: recesso do cartório)</label><input type="text" name="motivo"></div>
+      </div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Adicionar dia sem expediente</button></div>
+    </form>
+    ${custom.length===0?`<p class="empty-state">Nenhum dia adicional cadastrado.</p>`:
+      `<table style="margin-top:10px;"><thead><tr><th>Data</th><th>Motivo</th><th></th></tr></thead><tbody>
+        ${custom.map(c=>`<tr><td>${brDate(c.data)}</td><td>${escapeHtml(c.motivo||"")}</td><td><button class="btn btn-sm btn-danger" data-action="excluirFeriado" data-id="${c.id}">Remover</button></td></tr>`).join("")}
+      </tbody></table>`}
+    <p class="hint">Alterações no calendário recalculam os contadores. Para prazos gerados a partir de dias úteis, recalculam também o vencimento. Datas-limite informadas manualmente são preservadas.</p>
+  </div>
+
+  <div class="card">
+    <p class="hint">Como são calculados os indicadores: contagem de senhas em planilhas individuais e resumos mensais conferidos; duração média dos atendimentos válidos, em minutos; feedbacks agrupados pela data registrada. Atendimentos de outras pessoas, se houver no arquivo, ficam fora dos indicadores desta equipe. O aplicativo não faz integração direta com o sistema de atendimento e não substitui a conferência com o relatório original.</p>
+  </div>
+  `;
+}
+
+async function exportarBackup(){
+  const payload={ exportadoEm:new Date().toISOString(), records:State.records, summaries:State.summaries, feedbacks:State.feedbacks, notes:State.notes, holidaysCustom:State.holidaysCustom };
+  baixarArquivo(`backup_registro_assis_${todayISO()}.json`, JSON.stringify(payload,null,2), "application/json");
+}
+async function importarBackupFile(file){
+  const text = await file.text();
+  let data;
+  try{ data=JSON.parse(text); }catch(e){ alert("Arquivo JSON inválido."); return; }
+  const tarefas=[];
+  (data.records||[]).forEach(r=>{ const {id,...rest}=r; tarefas.push(salvarRegistroCriptografado("records", uid(), rest)); });
+  (data.summaries||[]).forEach(r=>{ const {id,...rest}=r; tarefas.push(salvarRegistroCriptografado("summaries", uid(), rest)); });
+  (data.feedbacks||[]).forEach(r=>{ const {id,...rest}=r; tarefas.push(salvarRegistroCriptografado("feedbacks", uid(), rest)); });
+  (data.notes||[]).forEach(r=>{ const {id,...rest}=r; tarefas.push(salvarRegistroCriptografado("notes", uid(), rest)); });
+  (data.holidaysCustom||[]).forEach(r=>{ const {id,...rest}=r; tarefas.push(salvarRegistroCriptografado("holidays", uid(), rest)); });
+  await Promise.all(tarefas);
+  await refrescarEmanter("config");
+  alert("Backup importado e mesclado aos dados existentes.");
+}
+async function apagarAtendimentos(){
+  if(!confirm("Apagar todos os registros importados (atendimentos individuais e resumos mensais) do painel compartilhado? Esta ação não pode ser desfeita. Recomendamos exportar um backup antes.")) return;
+  await Promise.all([ ...State.records.map(r=>dbDeleteDoc(`records/${r.id}`)), ...State.summaries.map(r=>dbDeleteDoc(`summaries/${r.id}`)) ]);
+  await refrescarEmanter("config");
+}
+async function apagarTudo(){
+  if(!confirm("Apagar TODO o histórico (atendimentos, resumos, feedbacks, anotações e dias cadastrados) do painel compartilhado? Esta ação não pode ser desfeita. Recomendamos exportar um backup antes.")) return;
+  await Promise.all([
+    ...State.records.map(r=>dbDeleteDoc(`records/${r.id}`)),
+    ...State.summaries.map(r=>dbDeleteDoc(`summaries/${r.id}`)),
+    ...State.feedbacks.map(r=>dbDeleteDoc(`feedbacks/${r.id}`)),
+    ...State.notes.map(r=>dbDeleteDoc(`notes/${r.id}`)),
+    ...State.holidaysCustom.map(r=>dbDeleteDoc(`holidays/${r.id}`)),
+  ]);
+  await refrescarEmanter("config");
+}
+async function excluirFeriado(id){ await dbDeleteDoc(`holidays/${id}`); await refrescarEmanter("config"); }
+
+/* ============================================================
+   EVENTOS (delegação)
+   ============================================================ */
+function attachTabHandlers(tab){
+  const view=document.getElementById("view");
+  const selMes=document.getElementById("selMes");
+  if(selMes) selMes.onchange=()=>{ State.mesSelecionado=selMes.value; goto("painel"); };
+
+  if(tab==="importar"){
+    const body=document.getElementById("importBody");
+    const tipo=document.getElementById("importTipo").value;
+    body.innerHTML = tipo==="individual" ? renderImportBodyIndividual() : renderImportBodyResumo();
+    document.getElementById("importMes").onchange=e=>{ State._importMes=e.target.value; goto("importar"); };
+    document.getElementById("importTipo").onchange=e=>{ State._importTipo=e.target.value; goto("importar"); };
+    const fileInput=document.getElementById("importFile");
+    if(fileInput) fileInput.onchange=e=>{ if(e.target.files[0]) handleArquivoImport(e.target.files[0]); };
+  }
+  if(tab==="feedbacks"){
+    const a=document.getElementById("fbFiltroAtendente"), t=document.getElementById("fbFiltroTipo"), m=document.getElementById("fbMesAlerta");
+    if(a) a.onchange=()=>{ State._fbFiltroAtendente=a.value; goto("feedbacks"); };
+    if(t) t.onchange=()=>{ State._fbFiltroTipo=t.value; goto("feedbacks"); };
+    if(m) m.onchange=()=>{ State._fbMesAlerta=m.value; goto("feedbacks"); };
+  }
+  if(tab==="anotacoes"){
+    const p=document.getElementById("notaFiltroPessoa"), n=document.getElementById("notaFiltroNatureza");
+    if(p) p.onchange=()=>{ State._notaFiltroPessoa=p.value; goto("anotacoes"); };
+    if(n) n.onchange=()=>{ State._notaFiltroNatureza=n.value; goto("anotacoes"); };
+  }
+  if(tab==="config"){
+    const bk=document.getElementById("importBackupFile");
+    if(bk) bk.onchange=e=>{ if(e.target.files[0]) importarBackupFile(e.target.files[0]); };
+  }
+}
+
+const actions = {
+  goto: (btn)=>goto(btn.dataset.tab),
+  logout: ()=>logout(),
+  exportarIndicadoresCSV: ()=>exportarIndicadoresCSV(),
+  carregarExemplo: ()=>{
+    State.importPreview = parseLinhasImport([
+      ["Aryane","15/11/2026","00:12:40"],["Letícia","15/11/2026","00:27:10"],
+      ["Flávia","16/11/2026","9"],["Lara","16/11/2026","00:05:50"],["Carla","17/11/2026","00:31:00"],
+    ]);
+    goto("importar");
+  },
+  baixarModeloCSV: ()=>baixarArquivo("modelo_atendimentos.csv", csvModelo(), "text/csv"),
+  gravarImportacaoIndividual: ()=>gravarImportacaoIndividual(),
+  gravarImportacaoResumo: ()=>gravarImportacaoResumo(),
+  limparPreview: ()=>{ State.importPreview=null; goto("importar"); },
+  prepararFeedbackAlerta: (btn)=>{
+    State._fbPrefill = { atendente:btn.dataset.atendente, descricao:`Atendimento de ${fmtMin(Number(btn.dataset.dur))} em ${brDate(btn.dataset.data)}, acima do limite de 25 minutos. Conversar sobre encerramento imediato da senha ao final de cada atendimento.`, origemAlertaMes: btn.dataset.mes };
+    goto("feedbacks");
+  },
+  prepararFeedbackNota: async (btn)=>{
+    const n=State.notes.find(x=>x.id===btn.dataset.id); if(!n) return;
+    State._fbPrefill = { atendente:n.pessoa, descricao: (n.assunto?`[${n.assunto}] `:"")+n.texto, origemAlertaMes:null };
+    await marcarNotaTransferida(n.id);
+    await carregarDadosCriptografados();
+    goto("feedbacks");
+  },
+  concluirFeedback: (btn)=>concluirFeedback(btn.dataset.id),
+  excluirNota: async (btn)=>{ if(confirm("Excluir esta anotação?")) await excluirNota(btn.dataset.id); },
+  excluirFeriado: async (btn)=>{ if(confirm("Remover este dia do calendário?")) await excluirFeriado(btn.dataset.id); },
+  exportarBackup: ()=>exportarBackup(),
+  apagarAtendimentos: ()=>apagarAtendimentos(),
+  apagarTudo: ()=>apagarTudo(),
+  focarImportBackup: ()=>{ const el=document.getElementById("importBackupFile"); if(el) el.click(); },
+  fecharModal: ()=>fecharModal(),
+};
+
+const formHandlers = {
+  setup: async (form)=>{
+    const fd=new FormData(form);
+    const msg=document.getElementById("authMsg");
+    if(fd.get("password")!==fd.get("password2")){ msg.innerHTML=`<div class="err-box">As senhas não coincidem.</div>`; return; }
+    if(fd.get("password").length<10){ msg.innerHTML=`<div class="err-box">A senha precisa ter pelo menos 10 caracteres.</div>`; return; }
+    try{ await criarPrimeiroUsuario(fd.get("username"), fd.get("password")); await entrarNoApp(); }
+    catch(e){ msg.innerHTML=`<div class="err-box">${escapeHtml(e.message)}</div>`; }
+  },
+  login: async (form)=>{
+    const fd=new FormData(form);
+    const msg=document.getElementById("authMsg");
+    try{ await login(fd.get("username"), fd.get("password")); await entrarNoApp(); }
+    catch(e){ msg.innerHTML=`<div class="err-box">${escapeHtml(e.message)}</div>`; }
+  },
+  novoAcesso: async (form)=>{
+    const fd=new FormData(form);
+    try{ await adicionarOuRedefinirPessoa(fd.get("username"), fd.get("password")); form.reset(); goto("config"); }
+    catch(e){ alert(e.message); }
+  },
+  minhaSenha: async (form)=>{
+    const fd=new FormData(form);
+    if(fd.get("nova")!==fd.get("confirmar")){ alert("As senhas não coincidem."); return; }
+    try{ await alterarMinhaSenha(fd.get("atual"), fd.get("nova")); form.reset(); alert("Senha alterada com sucesso."); }
+    catch(e){ alert(e.message); }
+  },
+  novoFeriado: async (form)=>{
+    const fd=new FormData(form);
+    await salvarRegistroCriptografado("holidays", uid(), { data:fd.get("data"), motivo:fd.get("motivo")||"" });
+    form.reset();
+    await refrescarEmanter("config");
+  },
+  feedback: async (form)=>salvarFeedbackForm(form),
+  nota: async (form)=>salvarNotaForm(form),
+};
+
+document.body.addEventListener("click", e=>{
+  const btn=e.target.closest("[data-action]");
+  if(btn && actions[btn.dataset.action]) actions[btn.dataset.action](btn,e);
+});
+document.body.addEventListener("submit", e=>{
+  const form=e.target.closest("form[data-form]");
+  if(form){ e.preventDefault(); const h=formHandlers[form.dataset.form]; if(h) h(form,e); }
+});
+
+boot();
+</script>
+</body>
+</html>
