@@ -649,7 +649,7 @@ function renderPainel(){
       <div class="sub">${totalSenhas>0?"Atendimentos registrados no período":"Nenhum registro com duração válida"}</div></div>
     <div class="stat"><div class="num">${tempoMedio!=null?fmtMin(tempoMedio):"—"}</div><div class="lbl">Tempo médio de atendimento</div></div>
     <div class="stat"><div class="num">${fbs.length}</div><div class="lbl">Feedbacks do período</div>
-      <div class="sub">${positivos} positivos · ${construtivos} construtivos</div></div>
+      <div class="sub">${positivos} positivos · ${construtivos} corretivos</div></div>
   </div>
 
   <div class="grid-2">
@@ -683,7 +683,7 @@ function renderPainel(){
           const tm = d.temDuracaoValida>0 ? fmtMin(d.somaMin/d.temDuracaoValida) : "—";
           return `<tr><td><span class="avatar">${escapeHtml(p[0])}</span>${escapeHtml(p)}</td>
             <td>${d.qtd}</td><td>${part}%</td><td>${tm}</td>
-            <td>${d.positivos+d.construtivos} (${d.positivos} + / ${d.construtivos} constr.)</td></tr>`;
+            <td>${d.positivos+d.construtivos} (${d.positivos} + / ${d.construtivos} corr.)</td></tr>`;
         }).join("")}
       </tbody>
     </table>
@@ -705,7 +705,7 @@ function exportarIndicadoresCSV(){
   const mes=State.mesSelecionado||meses[0]||currentYM();
   const porPessoa=indicadoresPorAtendente(mes);
   const totalSenhas=Object.values(porPessoa).reduce((a,p)=>a+p.qtd,0);
-  let csv="atendente;senhas_atendidas;participacao_pct;tempo_medio_min;feedbacks_positivos;feedbacks_construtivos\n";
+  let csv="atendente;senhas_atendidas;participacao_pct;tempo_medio_min;feedbacks_positivos;feedbacks_corretivos\n";
   TEAM.forEach(p=>{
     const d=porPessoa[p]||{qtd:0,somaMin:0,temDuracaoValida:0,positivos:0,construtivos:0};
     const part= totalSenhas>0 ? Math.round(d.qtd/totalSenhas*100) : 0;
@@ -894,6 +894,11 @@ async function gravarImportacaoResumo(){
 /* ============================================================
    FEEDBACKS
    ============================================================ */
+function rotuloTipo(tipo){
+  // feedbacks antigos foram salvos como "Construtivo"; agora exibimos como "Corretivo"
+  if(tipo==="Construtivo") return "Corretivo";
+  return tipo;
+}
 function statusFeedback(f, feriadosMap){
   if(f.concluido){
     return (f.concluidoEm && f.dataLimite && f.concluidoEm<=f.dataLimite) ? "concluido_prazo" : "concluido";
@@ -918,7 +923,7 @@ function renderFeedbacks(){
   const jaTratados = new Set(State.feedbacks.filter(f=>f.origemAlertaMes===mesAlerta).map(f=>f.atendente));
   const pendencias25 = Object.values(porAtendenteMax).filter(r=>!jaTratados.has(r.atendente));
 
-  let feedbacksFiltrados = State.feedbacks.filter(f=>(!filtroAtendente||f.atendente===filtroAtendente)&&(!filtroTipo||f.tipo===filtroTipo));
+  let feedbacksFiltrados = State.feedbacks.filter(f=>(!filtroAtendente||f.atendente===filtroAtendente)&&(!filtroTipo||rotuloTipo(f.tipo)===filtroTipo));
   feedbacksFiltrados.sort((a,b)=>(b.data||"").localeCompare(a.data||""));
 
   const statusContagem={aberto:0,vencido:0,proximo:0,concluido_prazo:0};
@@ -939,7 +944,7 @@ function renderFeedbacks(){
     <h2 style="margin:0;">Feedbacks das atendentes</h2>
     <div class="filters" style="margin-bottom:0;">
       <select id="fbFiltroAtendente"><option value="">Todas as atendentes</option>${TEAM.map(p=>`<option value="${escapeHtml(p)}" ${filtroAtendente===p?"selected":""}>${escapeHtml(p)}</option>`).join("")}</select>
-      <select id="fbFiltroTipo"><option value="">Todos os tipos</option><option value="Positivo" ${filtroTipo==="Positivo"?"selected":""}>Positivo</option><option value="Construtivo" ${filtroTipo==="Construtivo"?"selected":""}>Construtivo</option></select>
+      <select id="fbFiltroTipo"><option value="">Todos os tipos</option><option value="Positivo" ${filtroTipo==="Positivo"?"selected":""}>Positivo</option><option value="Corretivo" ${filtroTipo==="Corretivo"?"selected":""}>Corretivo</option></select>
     </div>
   </div>
 
@@ -969,7 +974,7 @@ function renderFeedbacks(){
         <label>Atendente</label>
         <select name="atendente" required>${TEAM.map(p=>`<option value="${escapeHtml(p)}" ${State._fbPrefill&&State._fbPrefill.atendente===p?"selected":""}>${escapeHtml(p)}</option>`).join("")}</select>
         <label>Tipo</label>
-        <select name="tipo"><option value="Positivo">Positivo</option><option value="Construtivo">Construtivo</option></select>
+        <select name="tipo"><option value="Positivo">Positivo</option><option value="Corretivo">Corretivo</option></select>
         <label>Data</label>
         <input type="date" name="data" value="${todayISO()}">
         <label>Origem (opcional)</label>
@@ -1001,7 +1006,7 @@ function renderFeedbacks(){
       `<table><thead><tr><th>Atendente</th><th>Tipo</th><th>Data</th><th>Prazo</th><th>Status</th><th></th></tr></thead><tbody>
         ${feedbacksFiltrados.map(f=>{
           const st=statusFeedback(f,feriadosMap); const [cls,label]=badgeFor[st];
-          return `<tr><td>${escapeHtml(f.atendente)}</td><td>${escapeHtml(f.tipo)}</td><td>${brDate(f.data)}</td><td>${f.dataLimite?brDate(f.dataLimite):"—"}</td>
+          return `<tr><td>${escapeHtml(f.atendente)}</td><td>${escapeHtml(rotuloTipo(f.tipo))}</td><td>${brDate(f.data)}</td><td>${f.dataLimite?brDate(f.dataLimite):"—"}</td>
           <td><span class="badge ${cls}">${label}</span></td>
           <td>${!f.concluido?`<button class="btn btn-sm" data-action="concluirFeedback" data-id="${f.id}">Concluir</button>`:""}</td></tr>`;
         }).join("")}
